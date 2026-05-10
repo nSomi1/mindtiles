@@ -6,6 +6,7 @@ import 'models/puzzle_state.dart';
 import 'widgets/puzzle_grid.dart';
 import 'widgets/puzzle_stats_bar.dart';
 import 'widgets/solved_overlay.dart';
+import '../levels/controllers/levels_controller.dart';
 
 class PuzzleScreen extends ConsumerWidget {
   final int levelId;
@@ -15,6 +16,14 @@ class PuzzleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state      = ref.watch(puzzleControllerProvider(levelId));
     final controller = ref.read(puzzleControllerProvider(levelId).notifier);
+
+    // Save progress when solved
+    if (state.status == PuzzleStatus.solved) {
+      Future.microtask(() {
+        ref.read(levelsControllerProvider.notifier)
+            .completeLevel(levelId, state.moves, state.elapsed);
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
