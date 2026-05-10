@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../shared/services/audio_service.dart';
 import '../models/tile.dart';
 import '../models/puzzle_state.dart';
 import '../../levels/data/level_definitions.dart';
@@ -22,27 +22,27 @@ class PuzzleController extends StateNotifier<PuzzleState> {
   // ── Public API ──────────────────────────────────────────────────────────────
 
   /// Called when the user taps a tile
-  void moveTile(Tile tile) {
-    if (state.status == PuzzleStatus.solved) return;
-    if (!state.canMove(tile)) return;
+ void moveTile(Tile tile) {
+  if (state.status == PuzzleStatus.solved || !state.canMove(tile)) return;
+  if (state.status == PuzzleStatus.initial) startTimer();
 
-    final empty = state.emptyTile;
-    final updatedTiles = state.tiles.map((t) {
-      if (t.id == tile.id) return t.copyWith(row: empty.row, col: empty.col);
-      if (t.id == empty.id) return t.copyWith(row: tile.row, col: tile.col);
-      return t;
-    }).toList();
+  final e = state.emptyTile;
+  final updated = state.tiles.map((t) {
+    if (t.id == tile.id) return t.copyWith(row: e.row, col: e.col);
+    if (t.id == e.id)    return t.copyWith(row: tile.row, col: tile.col);
+    return t;
+  }).toList();
 
-    final newState = state.copyWith(
-      tiles: updatedTiles,
-      moves: state.moves + 1,
-      status: PuzzleStatus.playing,
-    );
+  state = state.copyWith(tiles: updated, moves: state.moves + 1, status: PuzzleStatus.playing);
 
-    state = newState;
+  AudioService.playMove(); // 👈 add this
 
-    if (newState.isSolved) _onSolved();
+  if (state.isSolved) {
+    stopTimer();
+    AudioService.playSolved(); // 👈 add this
+    state = state.copyWith(status: PuzzleStatus.solved);
   }
+}
 
   void startTimer() {
     _timer?.cancel();

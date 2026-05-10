@@ -33,12 +33,21 @@ class PuzzleState extends Equatable {
 
   /// Returns true if the puzzle is in solved order
   bool get isSolved {
-    for (int i = 0; i < tiles.length - 1; i++) {
-      if (tiles[i].id != i + 1) return false;
-    }
-    return true;
+  final sorted = List<Tile>.from(tiles)
+    ..sort((a, b) {
+      final aIdx = a.row * gridSize + a.col;
+      final bIdx = b.row * gridSize + b.col;
+      return aIdx.compareTo(bIdx);
+    });
+
+  for (int i = 0; i < sorted.length - 1; i++) {
+    if (sorted[i].id != i + 1) return false;
   }
 
+  // empty tile must be at bottom right
+  final empty = emptyTile;
+  return empty.row == gridSize - 1 && empty.col == gridSize - 1;
+}
   PuzzleState copyWith({
     List<Tile>? tiles,
     int? moves,
